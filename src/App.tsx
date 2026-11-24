@@ -28,20 +28,20 @@ import {
   createTheme,
 } from "@mui/material";
 
-type NtYesNo = "yes" | "no" | "";
-type NtTriAnswer = NtYesNo | "unknown";
+type Answer = "" | "yes" | "no";
+type AnswerWithUnknown = Answer | "unknown";
 
-interface NtFormData {
+interface FormData {
   ntDisease: string;
   ntEpidCode: string;
   ntBabyAgeDays: string;
   ntTetanusOnsetDate: string;
-  ntSuckedAndCriedFirstTwoDays: NtYesNo;
-  ntBodyBecameStiff: NtYesNo;
-  ntAbleToSuckWhileSick: NtYesNo;
-  ntConvulsionsAfterStiffness: NtYesNo;
-  ntFeverWhenStiff: NtYesNo;
-  ntBabyDied: NtYesNo;
+  ntSuckedAndCriedFirstTwoDays: Answer;
+  ntBodyBecameStiff: Answer;
+  ntAbleToSuckWhileSick: Answer;
+  ntConvulsionsAfterStiffness: Answer;
+  ntFeverWhenStiff: Answer;
+  ntBabyDied: Answer;
   ntDateOfDeath: string;
   ntBirthPlace: string;
   ntBirthPlaceOther: string;
@@ -49,8 +49,8 @@ interface NtFormData {
   ntCordCutByOther: string;
   ntCordCutWith: string;
   ntCordCutWithOther: string;
-  ntDeliveryKitUsed: NtTriAnswer;
-  ntSeenAtHealthFacility: NtTriAnswer;
+  ntDeliveryKitUsed: AnswerWithUnknown;
+  ntSeenAtHealthFacility: AnswerWithUnknown;
   ntFacilityName: string;
   ntVisitDate: string;
   ntMedicalRecordNumber: string;
@@ -61,15 +61,16 @@ interface NtFormData {
   ntLastDoseDateByCard: string;
   ntAntenatalVisits: string;
   ntCaseResponseAvailable: boolean;
-  ntAdditionalCases: NtYesNo;
+  ntAdditionalCases: Answer;
   ntAdditionalCasesCount: string;
-  ntMotherVaccinatedAfterDetection: NtYesNo;
+  ntMotherVaccinatedAfterDetection: Answer;
   ntMotherNotVaccinatedReason: string;
 }
 
-type NtErrors = Partial<Record<keyof NtFormData, string>>;
+type Field = keyof FormData;
+type Errors = Partial<Record<Field, string>>;
 
-const ntInitialValues: NtFormData = {
+const initial: FormData = {
   ntDisease: "Neonatal Tetanus",
   ntEpidCode: "NT-BAN-49-55-26-001",
   ntBabyAgeDays: "",
@@ -105,177 +106,227 @@ const ntInitialValues: NtFormData = {
   ntMotherNotVaccinatedReason: "",
 };
 
-const ntDoseOptions = Array.from(
-  { length: 10 },
-  (_, ntIndex) => String(ntIndex),
-);
-
-const ntTheme = createTheme({
+const theme = createTheme({
   palette: {
     primary: { main: "#1769e0" },
     secondary: { main: "#1d385f" },
-    background: { default: "#f4f7fb", paper: "#ffffff" },
+    background: { default: "#f4f7fb", paper: "#fff" },
     text: { primary: "#172f59", secondary: "#687a93" },
     divider: "#c9d5e8",
     error: { main: "#e73545" },
   },
   typography: {
-    fontFamily:
-      'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    button: { textTransform: "none", fontWeight: 700 },
+    fontFamily: "Inter, system-ui, sans-serif",
   },
   components: {
     MuiTextField: {
       defaultProps: { fullWidth: true, size: "small" },
     },
-    MuiPaper: {
-      styleOverrides: {
-        rounded: { borderRadius: 4 },
-      },
-    },
   },
 });
 
-const ntFieldSx = {
+const fieldSx = {
   minWidth: 0,
   "& .MuiOutlinedInput-root": {
     minHeight: 40,
-    borderRadius: "3px",
     bgcolor: "#fff",
+    borderRadius: "3px",
   },
   "& .MuiInputLabel-root": {
     fontSize: 12,
     fontWeight: 700,
-    color: "#687a93",
+    color: "#172f59",
   },
   "& .MuiInputBase-input": {
     fontSize: 12,
     fontWeight: 600,
   },
-  "& .MuiSelect-select": {
-    fontSize: "12px !important",
-    fontWeight: 600,
-  },
   "& .MuiFormHelperText-root": {
     ml: 0,
-    mt: 0.5,
     fontSize: 11,
-    lineHeight: 1.3,
   },
   "& .MuiInputLabel-asterisk": {
     color: "error.main",
   },
 } as const;
 
-const ntGridTwoSx = {
+const screeningFieldSx = {
+  ...fieldSx,
+  "& .MuiOutlinedInput-root": {
+    ...fieldSx["& .MuiOutlinedInput-root"],
+    height: 60,
+  },
+} as const;
+
+const gridTwo = {
   display: "grid",
   gridTemplateColumns: {
-    xs: "minmax(0, 1fr)",
+    xs: "1fr",
     md: "repeat(2, minmax(0, 1fr))",
   },
   gap: 2,
   alignItems: "start",
 } as const;
 
-const ntGridThreeSx = {
-  display: "grid",
+const gridThree = {
+  ...gridTwo,
   gridTemplateColumns: {
-    xs: "minmax(0, 1fr)",
+    xs: "1fr",
     md: "repeat(2, minmax(0, 1fr))",
     lg: "repeat(3, minmax(0, 1fr))",
   },
-  gap: 2,
-  alignItems: "start",
 } as const;
 
-function NtHeading({
-  ntTitle,
-  ntIcon,
-  ntMandatory = false,
-  ntAction,
+const doses = Array.from({ length: 10 }, (_, index) => String(index));
+
+function validate(form: FormData): Errors {
+  const errors: Errors = {};
+
+  const required = (field: Field) => {
+    if (
+      typeof form[field] === "string" &&
+      !form[field].trim()
+    ) {
+      errors[field] = "This field is required.";
+    }
+  };
+
+  required("ntTetanusOnsetDate");
+  required("ntBabyDied");
+
+  if (form.ntBabyDied === "yes") {
+    required("ntDateOfDeath");
+  }
+
+  for (const field of [
+    "ntBirthPlace",
+    "ntCordCutBy",
+    "ntCordCutWith",
+    "ntDeliveryKitUsed",
+    "ntSeenAtHealthFacility",
+  ] as const) {
+    required(field);
+  }
+
+  if (form.ntBirthPlace === "Other") {
+    required("ntBirthPlaceOther");
+  }
+
+  if (form.ntCordCutBy === "Other") {
+    required("ntCordCutByOther");
+  }
+
+  if (form.ntCordCutWith === "Other") {
+    required("ntCordCutWithOther");
+  }
+
+  if (form.ntSeenAtHealthFacility === "yes") {
+    required("ntFacilityName");
+    required("ntVisitDate");
+  }
+
+  if (form.ntVaccinationHistoryAvailable) {
+    required("ntDosesByHistory");
+    required("ntDosesByCard");
+    required("ntAntenatalVisits");
+
+    if (
+      form.ntDosesByHistory === "0" &&
+      form.ntDosesByCard === "0"
+    ) {
+      errors.ntDosesByCard =
+        "Both dose fields cannot be 0. Enter at least one dose.";
+    }
+  }
+
+  if (form.ntCaseResponseAvailable) {
+    required("ntAdditionalCases");
+
+    if (form.ntAdditionalCases === "yes") {
+      required("ntAdditionalCasesCount");
+
+      const count = Number(form.ntAdditionalCasesCount);
+
+      if (
+        form.ntAdditionalCasesCount &&
+        (!Number.isInteger(count) || count < 1)
+      ) {
+        errors.ntAdditionalCasesCount =
+          "Enter a whole number greater than 0.";
+      }
+    }
+
+    required("ntMotherVaccinatedAfterDetection");
+
+    if (form.ntMotherVaccinatedAfterDetection === "no") {
+      required("ntMotherNotVaccinatedReason");
+    }
+  }
+
+  return errors;
+}
+
+function Heading({
+  title,
+  icon,
+  mandatory,
+  action,
 }: {
-  ntTitle: string;
-  ntIcon: ReactNode;
-  ntMandatory?: boolean;
-  ntAction?: ReactNode;
+  title: string;
+  icon: ReactNode;
+  mandatory?: boolean;
+  action?: ReactNode;
 }) {
   return (
     <Paper
       variant="outlined"
       square
-      sx={{
-        width: "100%",
-        minHeight: 64,
-        px: { xs: 2, sm: 2.75 },
-        py: 1.25,
-      }}
+      sx={{ px: 2.5, py: 1.25, minHeight: 64 }}
     >
-      <Box
-        sx={{
-          width: "100%",
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "40px minmax(0, 1fr)",
-            sm: "40px minmax(0, 1fr) auto",
-          },
-          alignItems: "center",
-          columnGap: 1.5,
-          rowGap: 1,
-        }}
+      <Stack
+        direction="row"
+        spacing={1.5}
+        sx={{ alignItems: "center", flexWrap: "wrap" }}
       >
         <Avatar
           variant="rounded"
           sx={{
-            width: 40,
-            height: 40,
             bgcolor: "#e9eef5",
             color: "secondary.main",
           }}
         >
-          {ntIcon}
+          {icon}
         </Avatar>
 
         <Typography
           component="h2"
-          sx={{
-            minWidth: 0,
-            fontSize: { xs: 17, sm: 20 },
-            fontWeight: 800,
-            color: "secondary.main",
-          }}
+          sx={{ flex: 1, fontWeight: 800, fontSize: 20 }}
         >
-          {ntTitle}
+          {title}
         </Typography>
 
-        {(ntMandatory || ntAction) && (
-          <Box
+        {mandatory && (
+          <Chip
+            label="* Mandatory field"
+            size="small"
             sx={{
-              gridColumn: { xs: "1 / -1", sm: "3" },
-              justifySelf: "end",
-              display: "flex",
-              alignItems: "center",
+              color: "error.main",
+              bgcolor: "#feecef",
             }}
-          >
-            {ntMandatory && (
-              <Chip
-                label="* Mandatory field"
-                size="small"
-                sx={{
-                  color: "error.main",
-                  bgcolor: "#feecef",
-                  fontSize: 12,
-                }}
-              />
-            )}
-            {ntAction}
-          </Box>
+          />
         )}
-      </Box>
+
+        {action}
+      </Stack>
     </Paper>
   );
 }
 
-function NtSectionTitle({ ntChildren }: { ntChildren: ReactNode }) {
+function SectionTitle({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
     <Typography
       sx={{
@@ -283,184 +334,50 @@ function NtSectionTitle({ ntChildren }: { ntChildren: ReactNode }) {
         pb: 1,
         borderBottom: 1,
         borderColor: "divider",
-        fontSize: 15,
         fontWeight: 800,
-        color: "secondary.main",
       }}
     >
-      {ntChildren}
+      {children}
     </Typography>
   );
 }
 
-function NtToggle({
-  ntLabel,
-  ntChecked,
-  ntOnChange,
+function Question({
+  id,
+  label,
+  value,
+  onChange,
+  required,
+  unknown,
+  error,
 }: {
-  ntLabel: string;
-  ntChecked: boolean;
-  ntOnChange: (ntChecked: boolean) => void;
+  id: Field;
+  label: string;
+  value: AnswerWithUnknown;
+  onChange: (value: AnswerWithUnknown) => void;
+  required?: boolean;
+  unknown?: boolean;
+  error?: string;
 }) {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 0.75,
-        px: 1.25,
-        minHeight: 28,
-        bgcolor: "#dceaff",
-        borderRadius: "10px",
-      }}
-    >
-      <Typography
-        sx={{
-          fontSize: 11,
-          fontWeight: 700,
-          color: "text.primary",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {ntLabel}
-      </Typography>
+  const options = unknown
+    ? (["yes", "no", "unknown"] as const)
+    : (["yes", "no"] as const);
 
-      <Switch
-        checked={ntChecked}
-        onChange={(ntEvent) => ntOnChange(ntEvent.target.checked)}
-        inputProps={{ "aria-label": ntLabel }}
-        sx={{
-          width: 34,
-          height: 20,
-          p: 0,
-          "& .MuiSwitch-switchBase": {
-            p: "2px",
-            "&.Mui-checked": {
-              transform: "translateX(14px)",
-              color: "#fff",
-              "& + .MuiSwitch-track": {
-                bgcolor: "#1769e0",
-                opacity: 1,
-              },
-            },
-          },
-          "& .MuiSwitch-thumb": {
-            width: 16,
-            height: 16,
-            boxShadow: "none",
-          },
-          "& .MuiSwitch-track": {
-            bgcolor: "#9caabd",
-            opacity: 1,
-            borderRadius: "10px",
-          },
-        }}
-      />
-    </Box>
-  );
-}
-
-function NtAnswerButtons({
-  ntValue,
-  ntOptions,
-  ntOnChange,
-}: {
-  ntValue: NtTriAnswer;
-  ntOptions: readonly NtTriAnswer[];
-  ntOnChange: (ntValue: NtTriAnswer) => void;
-}) {
-  return (
-    <Stack
-      direction="row"
-      spacing={0.75}
-      sx={{
-        flexShrink: 0,
-        width: { xs: "100%", sm: "auto" },
-      }}
-    >
-      {ntOptions.map((ntOption) => {
-        const ntSelected = ntValue === ntOption;
-        const ntInactive = ntValue !== "" && !ntSelected;
-
-        return (
-          <Button
-            key={ntOption}
-            type="button"
-            variant="outlined"
-            aria-pressed={ntSelected}
-            onClick={() => ntOnChange(ntOption)}
-            sx={{
-              minWidth: ntOption === "unknown" ? 68 : 46,
-              height: 28,
-              minHeight: 28,
-              px: 1,
-              py: 0,
-              flex: { xs: 1, sm: "initial" },
-              fontSize: 11,
-              lineHeight: 1,
-              borderRadius: "3px",
-              bgcolor: "#fff",
-              color: ntSelected
-                ? "primary.main"
-                : ntInactive
-                  ? "#a8b3c5"
-                  : "secondary.main",
-              borderColor: ntSelected
-                ? "primary.main"
-                : ntInactive
-                  ? "#d9e0eb"
-                  : "#9dbbff",
-              borderWidth: ntSelected ? 2 : 1,
-              "&:hover": {
-                bgcolor: "#f7faff",
-                color: "primary.main",
-                borderColor: "primary.main",
-                borderWidth: ntSelected ? 2 : 1,
-              },
-            }}
-          >
-            {ntOption === "unknown"
-              ? "Unknown"
-              : ntOption === "yes"
-                ? "Yes"
-                : "No"}
-          </Button>
-        );
-      })}
-    </Stack>
-  );
-}
-
-function NtQuestion({
-  ntId,
-  ntLabel,
-  ntValue,
-  ntOnChange,
-  ntError,
-  ntRequired = false,
-  ntUnknown = false,
-}: {
-  ntId: keyof NtFormData;
-  ntLabel: string;
-  ntValue: NtTriAnswer;
-  ntOnChange: (ntValue: NtTriAnswer) => void;
-  ntError?: string;
-  ntRequired?: boolean;
-  ntUnknown?: boolean;
-}) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <FormControl
+        id={`nt-field-${id}`}
         component="fieldset"
-        id={`nt-field-${ntId}`}
-        error={Boolean(ntError)}
+        error={Boolean(error)}
         sx={{
           width: "100%",
           minHeight: 58,
           px: 1.25,
           py: 0.75,
           border: 1,
-          borderColor: ntError ? "error.main" : "divider",
+          borderColor: error
+            ? "error.main"
+            : "divider",
           borderRadius: "3px",
           justifyContent: "center",
         }}
@@ -469,474 +386,612 @@ function NtQuestion({
           direction={{ xs: "column", sm: "row" }}
           spacing={1}
           sx={{
-            alignItems: { xs: "stretch", sm: "center" },
+            alignItems: {
+              xs: "stretch",
+              sm: "center",
+            },
             justifyContent: "space-between",
           }}
         >
           <FormLabel
             component="legend"
-            required={ntRequired}
+            required={required}
             sx={{
-              color: ntError ? "error.main" : "text.primary",
               fontSize: 12,
               fontWeight: 800,
               lineHeight: 1.35,
-              "& .MuiFormLabel-asterisk": { color: "error.main" },
+              "& .MuiFormLabel-asterisk": {
+                color: "error.main",
+              },
             }}
           >
-            {ntLabel}
+            {label}
           </FormLabel>
 
-          <NtAnswerButtons
-            ntValue={ntValue}
-            ntOptions={
-              ntUnknown
-                ? (["yes", "no", "unknown"] as const)
-                : (["yes", "no"] as const)
-            }
-            ntOnChange={ntOnChange}
-          />
+          <Stack
+            direction="row"
+            spacing={0.75}
+            sx={{ flexShrink: 0 }}
+          >
+            {options.map((option) => {
+              const selected = value === option;
+              const inactive =
+                value !== "" && !selected;
+
+              return (
+                <Button
+                  key={option}
+                  type="button"
+                  variant="outlined"
+                  aria-pressed={selected}
+                  onClick={() => onChange(option)}
+                  sx={{
+                    minWidth:
+                      option === "unknown" ? 68 : 46,
+                    height: 28,
+                    px: 1,
+                    fontSize: 11,
+                    borderRadius: "3px",
+                    bgcolor: "#fff",
+                    color: selected
+                      ? "primary.main"
+                      : inactive
+                        ? "#a8b3c5"
+                        : "secondary.main",
+                    borderColor: selected
+                      ? "primary.main"
+                      : inactive
+                        ? "#d9e0eb"
+                        : "#9dbbff",
+                  }}
+                >
+                  {option[0].toUpperCase() +
+                    option.slice(1)}
+                </Button>
+              );
+            })}
+          </Stack>
         </Stack>
       </FormControl>
 
-      {ntError && (
-        <FormHelperText
-          error
-          sx={{ ml: 0.5, mt: 0.5, fontSize: 11, lineHeight: 1.3 }}
-        >
-          {ntError}
+      {error && (
+        <FormHelperText error sx={{ ml: 0.5 }}>
+          {error}
         </FormHelperText>
       )}
     </Box>
   );
 }
 
-function NtForm() {
-  const [ntForm, setNtForm] = useState<NtFormData>(ntInitialValues);
-  const [ntSubmitted, setNtSubmitted] = useState(false);
-  const [ntPayload, setNtPayload] = useState("");
-  const [ntShowSuccess, setNtShowSuccess] = useState(false);
+function AppForm() {
+  const [form, setForm] =
+    useState<FormData>(initial);
+  const [submitted, setSubmitted] =
+    useState(false);
+  const [payload, setPayload] = useState("");
+  const [success, setSuccess] = useState(false);
 
-  const ntAge = Number(ntForm.ntBabyAgeDays);
-  const ntAgeEntered = ntForm.ntBabyAgeDays !== "";
-  const ntAgeValid =
-    ntAgeEntered &&
-    Number.isInteger(ntAge) &&
-    ntAge >= 3 &&
-    ntAge <= 28;
+  const age = Number(form.ntBabyAgeDays);
+  const ageEntered =
+    form.ntBabyAgeDays !== "";
 
-  const ntScreeningComplete =
-    ntAgeEntered &&
-    ntForm.ntSuckedAndCriedFirstTwoDays !== "" &&
-    ntForm.ntBodyBecameStiff !== "" &&
-    ntForm.ntAbleToSuckWhileSick !== "";
+  const ageValid =
+    ageEntered &&
+    Number.isInteger(age) &&
+    age >= 3 &&
+    age <= 28;
 
-  const ntScreeningPassed =
-    ntAgeValid &&
-    ntForm.ntSuckedAndCriedFirstTwoDays === "yes" &&
-    ntForm.ntBodyBecameStiff === "yes" &&
-    ntForm.ntAbleToSuckWhileSick === "no";
+  const answersComplete = Boolean(
+    form.ntSuckedAndCriedFirstTwoDays &&
+      form.ntBodyBecameStiff &&
+      form.ntAbleToSuckWhileSick,
+  );
 
-  const ntScreeningFailed =
-    ntScreeningComplete && !ntScreeningPassed;
+  const dateMissing =
+    ageValid &&
+    answersComplete &&
+    !form.ntTetanusOnsetDate;
 
-  const ntUpdate = <K extends keyof NtFormData>(
-    ntField: K,
-    ntValue: NtFormData[K],
-  ) => {
-    setNtForm((ntPrevious) => {
-      const ntNext: NtFormData = {
-        ...ntPrevious,
-        [ntField]: ntValue,
-      };
+  const screeningComplete =
+    ageEntered &&
+    answersComplete &&
+    Boolean(form.ntTetanusOnsetDate);
 
-      if (ntField === "ntBabyAgeDays") {
-        const ntNextAgeText = String(ntValue);
-        const ntNextAge = Number(ntNextAgeText);
+  const screeningPassed =
+    screeningComplete &&
+    ageValid &&
+    form.ntSuckedAndCriedFirstTwoDays ===
+      "yes" &&
+    form.ntBodyBecameStiff === "yes" &&
+    form.ntAbleToSuckWhileSick === "no";
+
+  const errors = submitted
+    ? validate(form)
+    : {};
+
+  function update<K extends Field>(
+    field: K,
+    value: FormData[K],
+  ) {
+    setForm((previous) => {
+      const next = {
+        ...previous,
+        [field]: value,
+      } as FormData;
+
+      if (field === "ntBabyAgeDays") {
+        const nextAge = Number(value);
 
         if (
-          ntNextAgeText === "" ||
-          !Number.isInteger(ntNextAge) ||
-          ntNextAge < 3 ||
-          ntNextAge > 28
+          !String(value) ||
+          !Number.isInteger(nextAge) ||
+          nextAge < 3 ||
+          nextAge > 28
         ) {
-          ntNext.ntSuckedAndCriedFirstTwoDays = "";
-          ntNext.ntBodyBecameStiff = "";
-          ntNext.ntAbleToSuckWhileSick = "";
+          next.ntSuckedAndCriedFirstTwoDays =
+            "";
+          next.ntBodyBecameStiff = "";
+          next.ntAbleToSuckWhileSick = "";
         }
       }
 
-      if (ntField === "ntBabyDied" && ntValue !== "yes") {
-        ntNext.ntDateOfDeath = "";
-      }
-
-      if (ntField === "ntBirthPlace" && ntValue !== "Other") {
-        ntNext.ntBirthPlaceOther = "";
-      }
-
-      if (ntField === "ntCordCutBy" && ntValue !== "Other") {
-        ntNext.ntCordCutByOther = "";
-      }
-
-      if (ntField === "ntCordCutWith" && ntValue !== "Other") {
-        ntNext.ntCordCutWithOther = "";
-      }
-
-      if (ntField === "ntSeenAtHealthFacility" && ntValue !== "yes") {
-        ntNext.ntFacilityName = "";
-        ntNext.ntVisitDate = "";
-        ntNext.ntMedicalRecordNumber = "";
+      if (
+        field === "ntBabyDied" &&
+        value !== "yes"
+      ) {
+        next.ntDateOfDeath = "";
       }
 
       if (
-        ntField === "ntVaccinationHistoryAvailable" &&
-        ntValue === false
+        field === "ntBirthPlace" &&
+        value !== "Other"
       ) {
-        ntNext.ntDosesByHistory = "";
-        ntNext.ntDosesByCard = "";
-        ntNext.ntLastDoseDateByHistory = "";
-        ntNext.ntLastDoseDateByCard = "";
-        ntNext.ntAntenatalVisits = "";
-      }
-
-      if (ntField === "ntCaseResponseAvailable" && ntValue === false) {
-        ntNext.ntAdditionalCases = "";
-        ntNext.ntAdditionalCasesCount = "";
-        ntNext.ntMotherVaccinatedAfterDetection = "";
-        ntNext.ntMotherNotVaccinatedReason = "";
-      }
-
-      if (ntField === "ntAdditionalCases" && ntValue !== "yes") {
-        ntNext.ntAdditionalCasesCount = "";
+        next.ntBirthPlaceOther = "";
       }
 
       if (
-        ntField === "ntMotherVaccinatedAfterDetection" &&
-        ntValue !== "no"
+        field === "ntCordCutBy" &&
+        value !== "Other"
       ) {
-        ntNext.ntMotherNotVaccinatedReason = "";
+        next.ntCordCutByOther = "";
       }
 
-      return ntNext;
+      if (
+        field === "ntCordCutWith" &&
+        value !== "Other"
+      ) {
+        next.ntCordCutWithOther = "";
+      }
+
+      if (
+        field === "ntSeenAtHealthFacility" &&
+        value !== "yes"
+      ) {
+        next.ntFacilityName = "";
+        next.ntVisitDate = "";
+        next.ntMedicalRecordNumber = "";
+      }
+
+      if (
+        field ===
+          "ntVaccinationHistoryAvailable" &&
+        value === false
+      ) {
+        next.ntDosesByHistory = "";
+        next.ntDosesByCard = "";
+        next.ntLastDoseDateByHistory = "";
+        next.ntLastDoseDateByCard = "";
+        next.ntAntenatalVisits = "";
+      }
+
+      if (
+        field === "ntCaseResponseAvailable" &&
+        value === false
+      ) {
+        next.ntAdditionalCases = "";
+        next.ntAdditionalCasesCount = "";
+        next.ntMotherVaccinatedAfterDetection =
+          "";
+        next.ntMotherNotVaccinatedReason =
+          "";
+      }
+
+      if (
+        field === "ntAdditionalCases" &&
+        value !== "yes"
+      ) {
+        next.ntAdditionalCasesCount = "";
+      }
+
+      if (
+        field ===
+          "ntMotherVaccinatedAfterDetection" &&
+        value !== "no"
+      ) {
+        next.ntMotherNotVaccinatedReason =
+          "";
+      }
+
+      return next;
     });
 
-    setNtPayload("");
-  };
+    setPayload("");
+  }
 
-  const ntValidate = (): NtErrors => {
-    const ntErrors: NtErrors = {};
+  function scrollTo(field: Field) {
+    requestAnimationFrame(() => {
+      const element =
+        document.getElementById(
+          `nt-field-${field}`,
+        );
 
-    const ntRequired = (ntField: keyof NtFormData) => {
-      const ntValue = ntForm[ntField];
-
-      if (typeof ntValue === "string" && ntValue.trim() === "") {
-        ntErrors[ntField] = "This field is required.";
-      }
-    };
-
-    ntRequired("ntTetanusOnsetDate");
-    ntRequired("ntBabyDied");
-
-    if (ntForm.ntBabyDied === "yes") {
-      ntRequired("ntDateOfDeath");
-    }
-
-    ntRequired("ntBirthPlace");
-    ntRequired("ntCordCutBy");
-    ntRequired("ntCordCutWith");
-    ntRequired("ntDeliveryKitUsed");
-    ntRequired("ntSeenAtHealthFacility");
-
-    if (ntForm.ntBirthPlace === "Other") {
-      ntRequired("ntBirthPlaceOther");
-    }
-
-    if (ntForm.ntCordCutBy === "Other") {
-      ntRequired("ntCordCutByOther");
-    }
-
-    if (ntForm.ntCordCutWith === "Other") {
-      ntRequired("ntCordCutWithOther");
-    }
-
-    if (ntForm.ntSeenAtHealthFacility === "yes") {
-      ntRequired("ntFacilityName");
-      ntRequired("ntVisitDate");
-    }
-
-    if (ntForm.ntVaccinationHistoryAvailable) {
-      ntRequired("ntDosesByHistory");
-      ntRequired("ntDosesByCard");
-      ntRequired("ntAntenatalVisits");
-
-      if (
-        ntForm.ntDosesByHistory === "0" &&
-        ntForm.ntDosesByCard === "0"
-      ) {
-        ntErrors.ntDosesByCard =
-          "Both dose fields cannot be 0. Enter at least one dose.";
-      }
-    }
-
-    if (ntForm.ntCaseResponseAvailable) {
-      ntRequired("ntAdditionalCases");
-
-      if (ntForm.ntAdditionalCases === "yes") {
-        ntRequired("ntAdditionalCasesCount");
-
-        const ntCount = Number(ntForm.ntAdditionalCasesCount);
-        if (
-          ntForm.ntAdditionalCasesCount !== "" &&
-          (!Number.isInteger(ntCount) || ntCount < 1)
-        ) {
-          ntErrors.ntAdditionalCasesCount =
-            "Enter a whole number greater than 0.";
-        }
-      }
-
-      ntRequired("ntMotherVaccinatedAfterDetection");
-
-      if (ntForm.ntMotherVaccinatedAfterDetection === "no") {
-        ntRequired("ntMotherNotVaccinatedReason");
-      }
-    }
-
-    return ntErrors;
-  };
-
-  const ntErrors = ntSubmitted ? ntValidate() : {};
-
-  const ntScrollToField = (ntField: keyof NtFormData) => {
-    window.requestAnimationFrame(() => {
-      const ntElement = document.getElementById(`nt-field-${ntField}`);
-
-      ntElement?.scrollIntoView({
+      element?.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
 
-      const ntFocusable = ntElement?.matches(
-        "input, textarea, button",
-      )
-        ? (ntElement as HTMLElement)
-        : ntElement?.querySelector<HTMLElement>(
-            "input, textarea, button, [tabindex='0']",
-          );
-
-      ntFocusable?.focus({ preventScroll: true });
+      (
+        element?.querySelector(
+          "input, textarea, button",
+        ) as HTMLElement | null
+      )?.focus({ preventScroll: true });
     });
-  };
+  }
 
-  const ntSubmit = (ntEvent: FormEvent<HTMLFormElement>) => {
-    ntEvent.preventDefault();
+  function submit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
 
-    if (!ntScreeningPassed) {
-      ntScrollToField("ntBabyAgeDays");
+    if (!screeningPassed) return;
+
+    setSubmitted(true);
+
+    const firstError = Object.keys(
+      validate(form),
+    )[0] as Field | undefined;
+
+    if (firstError) {
+      scrollTo(firstError);
       return;
     }
 
-    setNtSubmitted(true);
-
-    const ntNextErrors = ntValidate();
-    const ntFirstError = Object.keys(ntNextErrors)[0] as
-      | keyof NtFormData
-      | undefined;
-
-    if (ntFirstError) {
-      ntScrollToField(ntFirstError);
-      return;
-    }
-
-    const ntTotalDoses =
-      Number(ntForm.ntDosesByHistory || 0) +
-      Number(ntForm.ntDosesByCard || 0);
-
-    const ntResult = {
-      ntDisease: ntForm.ntDisease,
-      ntEpidCode: ntForm.ntEpidCode,
-      ntClinicalInformation: {
-        ntBabyAgeDays: Number(ntForm.ntBabyAgeDays),
-        ntTetanusOnsetDate: ntForm.ntTetanusOnsetDate,
-        ntSuckedAndCriedFirstTwoDays:
-          ntForm.ntSuckedAndCriedFirstTwoDays,
-        ntBodyBecameStiff: ntForm.ntBodyBecameStiff,
-        ntAbleToSuckWhileSick: ntForm.ntAbleToSuckWhileSick,
-        ntConvulsionsAfterStiffness:
-          ntForm.ntConvulsionsAfterStiffness,
-        ntFeverWhenStiff: ntForm.ntFeverWhenStiff,
-        ntBabyDied: ntForm.ntBabyDied,
-        ntDateOfDeath:
-          ntForm.ntBabyDied === "yes"
-            ? ntForm.ntDateOfDeath
-            : null,
-      },
-      ntInfantCare: {
-        ntBirthPlace: ntForm.ntBirthPlace,
-        ntBirthPlaceOther:
-          ntForm.ntBirthPlace === "Other"
-            ? ntForm.ntBirthPlaceOther
-            : null,
-        ntCordCutBy: ntForm.ntCordCutBy,
-        ntCordCutByOther:
-          ntForm.ntCordCutBy === "Other"
-            ? ntForm.ntCordCutByOther
-            : null,
-        ntCordCutWith: ntForm.ntCordCutWith,
-        ntCordCutWithOther:
-          ntForm.ntCordCutWith === "Other"
-            ? ntForm.ntCordCutWithOther
-            : null,
-        ntDeliveryKitUsed: ntForm.ntDeliveryKitUsed,
-        ntSeenAtHealthFacility: ntForm.ntSeenAtHealthFacility,
-        ntFacilityDetails:
-          ntForm.ntSeenAtHealthFacility === "yes"
-            ? {
-                ntFacilityName: ntForm.ntFacilityName,
-                ntVisitDate: ntForm.ntVisitDate,
-                ntMedicalRecordNumber:
-                  ntForm.ntMedicalRecordNumber,
-              }
-            : null,
-      },
-      ntMothersVaccinationHistory:
-        ntForm.ntVaccinationHistoryAvailable
-          ? {
-              ntDosesByHistory: Number(ntForm.ntDosesByHistory),
-              ntDosesByCard: Number(ntForm.ntDosesByCard),
-              ntActualTotalDoses: ntTotalDoses,
-              ntLastDoseDateByHistory:
-                ntForm.ntLastDoseDateByHistory || null,
-              ntLastDoseDateByCard:
-                ntForm.ntLastDoseDateByCard || null,
-              ntAntenatalVisits: ntForm.ntAntenatalVisits,
-            }
-          : null,
-      ntCaseResponse: ntForm.ntCaseResponseAvailable
-        ? {
-            ntAdditionalCases: ntForm.ntAdditionalCases,
-            ntAdditionalCasesCount:
-              ntForm.ntAdditionalCases === "yes"
-                ? Number(ntForm.ntAdditionalCasesCount)
+    setPayload(
+      JSON.stringify(
+        {
+          ntDisease: form.ntDisease,
+          ntEpidCode: form.ntEpidCode,
+          ntClinicalInformation: {
+            ntBabyAgeDays: age,
+            ntTetanusOnsetDate:
+              form.ntTetanusOnsetDate,
+            ntSuckedAndCriedFirstTwoDays:
+              form.ntSuckedAndCriedFirstTwoDays,
+            ntBodyBecameStiff:
+              form.ntBodyBecameStiff,
+            ntAbleToSuckWhileSick:
+              form.ntAbleToSuckWhileSick,
+            ntConvulsionsAfterStiffness:
+              form.ntConvulsionsAfterStiffness,
+            ntFeverWhenStiff:
+              form.ntFeverWhenStiff,
+            ntBabyDied: form.ntBabyDied,
+            ntDateOfDeath:
+              form.ntBabyDied === "yes"
+                ? form.ntDateOfDeath
                 : null,
-            ntMotherVaccinatedAfterDetection:
-              ntForm.ntMotherVaccinatedAfterDetection,
-            ntMotherNotVaccinatedReason:
-              ntForm.ntMotherVaccinatedAfterDetection === "no"
-                ? ntForm.ntMotherNotVaccinatedReason
+          },
+          ntInfantCare: {
+            ntBirthPlace: form.ntBirthPlace,
+            ntBirthPlaceOther:
+              form.ntBirthPlace === "Other"
+                ? form.ntBirthPlaceOther
                 : null,
-          }
-        : null,
-    };
+            ntCordCutBy: form.ntCordCutBy,
+            ntCordCutByOther:
+              form.ntCordCutBy === "Other"
+                ? form.ntCordCutByOther
+                : null,
+            ntCordCutWith:
+              form.ntCordCutWith,
+            ntCordCutWithOther:
+              form.ntCordCutWith === "Other"
+                ? form.ntCordCutWithOther
+                : null,
+            ntDeliveryKitUsed:
+              form.ntDeliveryKitUsed,
+            ntSeenAtHealthFacility:
+              form.ntSeenAtHealthFacility,
+            ntFacilityDetails:
+              form.ntSeenAtHealthFacility ===
+              "yes"
+                ? {
+                    ntFacilityName:
+                      form.ntFacilityName,
+                    ntVisitDate:
+                      form.ntVisitDate,
+                    ntMedicalRecordNumber:
+                      form.ntMedicalRecordNumber,
+                  }
+                : null,
+          },
+          ntMothersVaccinationHistory:
+            form.ntVaccinationHistoryAvailable
+              ? {
+                  ntDosesByHistory: Number(
+                    form.ntDosesByHistory,
+                  ),
+                  ntDosesByCard: Number(
+                    form.ntDosesByCard,
+                  ),
+                  ntActualTotalDoses:
+                    Number(
+                      form.ntDosesByHistory,
+                    ) +
+                    Number(
+                      form.ntDosesByCard,
+                    ),
+                  ntLastDoseDateByHistory:
+                    form.ntLastDoseDateByHistory ||
+                    null,
+                  ntLastDoseDateByCard:
+                    form.ntLastDoseDateByCard ||
+                    null,
+                  ntAntenatalVisits:
+                    form.ntAntenatalVisits,
+                }
+              : null,
+          ntCaseResponse:
+            form.ntCaseResponseAvailable
+              ? {
+                  ntAdditionalCases:
+                    form.ntAdditionalCases,
+                  ntAdditionalCasesCount:
+                    form.ntAdditionalCases ===
+                    "yes"
+                      ? Number(
+                          form.ntAdditionalCasesCount,
+                        )
+                      : null,
+                  ntMotherVaccinatedAfterDetection:
+                    form.ntMotherVaccinatedAfterDetection,
+                  ntMotherNotVaccinatedReason:
+                    form.ntMotherVaccinatedAfterDetection ===
+                    "no"
+                      ? form.ntMotherNotVaccinatedReason
+                      : null,
+                }
+              : null,
+        },
+        null,
+        2,
+      ),
+    );
 
-    setNtPayload(JSON.stringify(ntResult, null, 2));
-    setNtShowSuccess(true);
-  };
+    setSuccess(true);
+  }
 
-  const ntReset = () => {
-    setNtForm({ ...ntInitialValues });
-    setNtSubmitted(false);
-    setNtPayload("");
-    setNtShowSuccess(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const ntSelect = (
-    ntField: keyof NtFormData,
-    ntOtherField: keyof NtFormData,
-    ntLabel: string,
-    ntOptions: string[],
-    ntPlaceholder: string,
-  ) => (
-    <Box key={ntField} sx={{ minWidth: 0 }}>
+  function text(
+    field: Field,
+    label: string,
+    options?: {
+      required?: boolean;
+      type?: string;
+      multiline?: boolean;
+    },
+  ) {
+    return (
       <TextField
-        id={`nt-field-${ntField}`}
-        select
-        label={ntLabel}
-        required
-        value={String(ntForm[ntField])}
-        error={Boolean(ntErrors[ntField])}
-        helperText={ntErrors[ntField]}
-        sx={ntFieldSx}
-        onChange={(ntEvent) =>
-          ntUpdate(ntField, ntEvent.target.value)
+        key={field}
+        id={`nt-field-${field}`}
+        label={label}
+        value={String(form[field])}
+        required={options?.required}
+        type={options?.type}
+        multiline={options?.multiline}
+        minRows={
+          options?.multiline ? 2 : undefined
         }
-      >
-        <MenuItem value="" disabled sx={{ fontSize: 12 }}>
-          {ntPlaceholder}
-        </MenuItem>
-        {ntOptions.map((ntOption) => (
-          <MenuItem
-            key={ntOption}
-            value={ntOption}
-            sx={{ fontSize: 12 }}
-          >
-            {ntOption}
-          </MenuItem>
-        ))}
-      </TextField>
+        error={Boolean(errors[field])}
+        helperText={errors[field]}
+        sx={fieldSx}
+        slotProps={
+          options?.type === "date"
+            ? {
+                inputLabel: {
+                  shrink: true,
+                },
+              }
+            : undefined
+        }
+        onChange={(event) =>
+          update(field, event.target.value)
+        }
+      />
+    );
+  }
 
-      {ntForm[ntField] === "Other" && (
+  function select(
+    field: Field,
+    label: string,
+    values: string[],
+    other?: Field,
+  ) {
+    return (
+      <Box key={field} sx={{ minWidth: 0 }}>
         <TextField
-          id={`nt-field-${ntOtherField}`}
-          label="Please specify"
+          id={`nt-field-${field}`}
+          select
+          label={label}
           required
-          value={String(ntForm[ntOtherField])}
-          error={Boolean(ntErrors[ntOtherField])}
-          helperText={ntErrors[ntOtherField]}
-          sx={{ ...ntFieldSx, mt: 1 }}
-          onChange={(ntEvent) =>
-            ntUpdate(ntOtherField, ntEvent.target.value)
+          value={String(form[field])}
+          error={Boolean(errors[field])}
+          helperText={errors[field]}
+          sx={fieldSx}
+          onChange={(event) =>
+            update(field, event.target.value)
+          }
+        >
+          <MenuItem value="" disabled>
+            Select an option
+          </MenuItem>
+
+          {values.map((value) => (
+            <MenuItem
+              key={value}
+              value={value}
+            >
+              {value}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        {other &&
+          form[field] === "Other" && (
+            <Box sx={{ mt: 1 }}>
+              {text(
+                other,
+                "Please specify",
+                { required: true },
+              )}
+            </Box>
+          )}
+      </Box>
+    );
+  }
+
+  function question(
+    field: Field,
+    label: string,
+    required = false,
+    unknown = false,
+  ) {
+    return (
+      <Question
+        key={field}
+        id={field}
+        label={label}
+        value={
+          form[field] as AnswerWithUnknown
+        }
+        required={required}
+        unknown={unknown}
+        error={errors[field]}
+        onChange={(value) =>
+          update(field, value)
+        }
+      />
+    );
+  }
+
+  function toggle(
+    field:
+      | "ntVaccinationHistoryAvailable"
+      | "ntCaseResponseAvailable",
+    label: string,
+  ) {
+    return (
+      <Stack
+        direction="row"
+        spacing={0.5}
+        sx={{
+          alignItems: "center",
+          px: 1,
+          bgcolor: "#dceaff",
+          borderRadius: "10px",
+        }}
+      >
+        <Typography
+          sx={{
+            fontSize: 11,
+            fontWeight: 700,
+          }}
+        >
+          {label}
+        </Typography>
+
+        <Switch
+          checked={form[field]}
+          onChange={(event) =>
+            update(
+              field,
+              event.target.checked,
+            )
           }
         />
-      )}
-    </Box>
-  );
+      </Stack>
+    );
+  }
 
   return (
     <Container
       maxWidth="xl"
       component="main"
-      sx={{ py: { xs: 1.5, sm: 2.5 } }}
+      sx={{ py: 2 }}
     >
-      <Box component="form" noValidate onSubmit={ntSubmit}>
+      <Box
+        component="form"
+        noValidate
+        onSubmit={submit}
+      >
         <Stack spacing={1.25}>
           <Paper
             sx={{
-              p: { xs: 2, sm: 3 },
-              color: "#fff",
+              p: 3,
               bgcolor: "secondary.main",
+              color: "#fff",
             }}
           >
             <Stack
-              direction={{ xs: "column", md: "row" }}
+              direction={{
+                xs: "column",
+                md: "row",
+              }}
               spacing={2}
               sx={{
-                alignItems: { md: "center" },
-                justifyContent: "space-between",
+                justifyContent:
+                  "space-between",
+                alignItems: {
+                  md: "center",
+                },
               }}
             >
               <Box>
                 <Typography
                   component="h1"
-                  sx={{ fontSize: 24, fontWeight: 800 }}
+                  sx={{
+                    fontSize: 24,
+                    fontWeight: 800,
+                  }}
                 >
                   Disease Selection
                 </Typography>
-                <Typography sx={{ mt: 0.5, fontSize: 13 }}>
-                  Select the surveillance target for clinical branching.
+
+                <Typography
+                  sx={{ fontSize: 13 }}
+                >
+                  Select the surveillance
+                  target for clinical
+                  branching.
                 </Typography>
               </Box>
 
               <TextField
                 select
                 aria-label="Disease"
-                value={ntForm.ntDisease}
+                value={form.ntDisease}
                 sx={{
-                  width: { xs: "100%", md: 440 },
-                  ...ntFieldSx,
+                  ...fieldSx,
+                  width: {
+                    xs: "100%",
+                    md: 440,
+                  },
                 }}
-                onChange={(ntEvent) =>
-                  ntUpdate("ntDisease", ntEvent.target.value)
+                onChange={(event) =>
+                  update(
+                    "ntDisease",
+                    event.target.value,
+                  )
                 }
               >
                 <MenuItem value="Neonatal Tetanus">
@@ -946,659 +1001,624 @@ function NtForm() {
             </Stack>
           </Paper>
 
-          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 } }}>
+          <Paper
+            variant="outlined"
+            sx={{ p: 2 }}
+          >
             <TextField
               label="EPID code (auto-generated)"
-              value={ntForm.ntEpidCode}
+              value={form.ntEpidCode}
               disabled
-              sx={{ ...ntFieldSx, maxWidth: 440 }}
+              sx={{
+                ...fieldSx,
+                maxWidth: 440,
+              }}
             />
           </Paper>
 
-          <Stack spacing={1}>
-            <NtHeading
-              ntIcon={<AssignmentOutlinedIcon />}
-              ntTitle="Clinical Information"
-              ntMandatory
-            />
+          <Heading
+            title="Clinical Information"
+            icon={
+              <AssignmentOutlinedIcon />
+            }
+            mandatory
+          />
 
-            <Paper
-              variant="outlined"
-              sx={{ p: { xs: 2, sm: 3 } }}
+          <Paper
+            variant="outlined"
+            sx={{
+              p: { xs: 2, sm: 3 },
+            }}
+          >
+            <SectionTitle>
+              Case Definition
+            </SectionTitle>
+
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  lg: "repeat(6, minmax(0, 1fr))",
+                },
+                gap: 2,
+                alignItems: "start",
+              }}
             >
-              <NtSectionTitle ntChildren="Case Definition" />
-
-              <Box sx={ntGridTwoSx}>
+              <Box
+                sx={{
+                  minWidth: 0,
+                  gridColumn: {
+                    lg: "span 2",
+                  },
+                }}
+              >
                 <TextField
                   id="nt-field-ntBabyAgeDays"
                   label="1. Baby's age when he/she became sick"
                   required
-                  value={ntForm.ntBabyAgeDays}
-                  error={ntAgeEntered && !ntAgeValid}
-                  helperText={
-                    ntAgeEntered && !ntAgeValid
-                      ? "Age must be between 3 and 28 days."
-                      : " "
+                  value={
+                    form.ntBabyAgeDays
                   }
-                  sx={ntFieldSx}
+                  error={
+                    ageEntered &&
+                    !ageValid
+                  }
+                  helperText={
+                    ageEntered &&
+                    !ageValid
+                      ? "Age must be between 3 and 28 days."
+                      : undefined
+                  }
+                  sx={
+                    screeningFieldSx
+                  }
                   slotProps={{
+                    inputLabel: {
+                      shrink: true,
+                    },
                     htmlInput: {
-                      inputMode: "numeric",
+                      inputMode:
+                        "numeric",
                       maxLength: 2,
                     },
                     input: {
                       endAdornment: (
                         <InputAdornment position="end">
-                          <Typography
-                            sx={{
-                              fontSize: 10,
-                              fontWeight: 700,
-                              color: "text.secondary",
-                            }}
-                          >
-                            DAYS
-                          </Typography>
+                          DAYS
                         </InputAdornment>
                       ),
                     },
                   }}
-                  onChange={(ntEvent) =>
-                    ntUpdate(
+                  onChange={(
+                    event,
+                  ) =>
+                    update(
                       "ntBabyAgeDays",
-                      ntEvent.target.value
-                        .replace(/\D/g, "")
+                      event.target.value
+                        .replace(
+                          /\D/g,
+                          "",
+                        )
                         .slice(0, 2),
-                    )
-                  }
-                />
-
-                <TextField
-                  id="nt-field-ntTetanusOnsetDate"
-                  label="Date of tetanus onset"
-                  type="date"
-                  required
-                  value={ntForm.ntTetanusOnsetDate}
-                  error={Boolean(ntErrors.ntTetanusOnsetDate)}
-                  helperText={ntErrors.ntTetanusOnsetDate ?? " "}
-                  sx={ntFieldSx}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  onChange={(ntEvent) =>
-                    ntUpdate(
-                      "ntTetanusOnsetDate",
-                      ntEvent.target.value,
-                    )
-                  }
-                />
-
-                <NtQuestion
-                  ntId="ntSuckedAndCriedFirstTwoDays"
-                  ntLabel="2. Able to suck milk and cry during first 2 days of life?"
-                  ntValue={ntForm.ntSuckedAndCriedFirstTwoDays}
-                  ntRequired
-                  ntOnChange={(ntValue) =>
-                    ntUpdate(
-                      "ntSuckedAndCriedFirstTwoDays",
-                      ntValue as NtYesNo,
-                    )
-                  }
-                />
-
-                <NtQuestion
-                  ntId="ntBodyBecameStiff"
-                  ntLabel="3. Did the baby's entire body become stiff when sick?"
-                  ntValue={ntForm.ntBodyBecameStiff}
-                  ntRequired
-                  ntOnChange={(ntValue) =>
-                    ntUpdate("ntBodyBecameStiff", ntValue as NtYesNo)
-                  }
-                />
-
-                <NtQuestion
-                  ntId="ntAbleToSuckWhileSick"
-                  ntLabel="4. Was the baby able to suck milk while sick?"
-                  ntValue={ntForm.ntAbleToSuckWhileSick}
-                  ntRequired
-                  ntOnChange={(ntValue) =>
-                    ntUpdate(
-                      "ntAbleToSuckWhileSick",
-                      ntValue as NtYesNo,
                     )
                   }
                 />
               </Box>
 
-              {!ntScreeningPassed && (
-                <Alert
-                  severity={ntScreeningFailed ? "error" : "info"}
-                  sx={{ mt: 2 }}
-                >
-                  {ntScreeningFailed
-                    ? "The clinical case definition is not met. No more information is required."
-                    : "Enter an age from 3–28 days and answer all three screening questions to continue."}
-                </Alert>
-              )}
-
-              {ntScreeningPassed && (
-                <Box sx={{ mt: 3 }}>
-                  <NtSectionTitle ntChildren="Clinical Details" />
-
-                  <Box sx={ntGridThreeSx}>
-                    <NtQuestion
-                      ntId="ntConvulsionsAfterStiffness"
-                      ntLabel="Convulsions after becoming stiff?"
-                      ntValue={
-                        ntForm.ntConvulsionsAfterStiffness
-                      }
-                      ntOnChange={(ntValue) =>
-                        ntUpdate(
-                          "ntConvulsionsAfterStiffness",
-                          ntValue as NtYesNo,
-                        )
-                      }
-                    />
-
-                    <NtQuestion
-                      ntId="ntFeverWhenStiff"
-                      ntLabel="Fever when the baby became stiff?"
-                      ntValue={ntForm.ntFeverWhenStiff}
-                      ntOnChange={(ntValue) =>
-                        ntUpdate(
-                          "ntFeverWhenStiff",
-                          ntValue as NtYesNo,
-                        )
-                      }
-                    />
-
-                    <NtQuestion
-                      ntId="ntBabyDied"
-                      ntLabel="Did the baby die?"
-                      ntValue={ntForm.ntBabyDied}
-                      ntRequired
-                      ntError={ntErrors.ntBabyDied}
-                      ntOnChange={(ntValue) =>
-                        ntUpdate("ntBabyDied", ntValue as NtYesNo)
-                      }
-                    />
-
-                    {ntForm.ntBabyDied === "yes" && (
-                      <TextField
-                        id="nt-field-ntDateOfDeath"
-                        label="Date of death"
-                        type="date"
-                        required
-                        value={ntForm.ntDateOfDeath}
-                        error={Boolean(ntErrors.ntDateOfDeath)}
-                        helperText={ntErrors.ntDateOfDeath}
-                        sx={ntFieldSx}
-                        slotProps={{
-                          inputLabel: { shrink: true },
-                        }}
-                        onChange={(ntEvent) =>
-                          ntUpdate(
-                            "ntDateOfDeath",
-                            ntEvent.target.value,
-                          )
-                        }
-                      />
-                    )}
-                  </Box>
-                </Box>
-              )}
-            </Paper>
-          </Stack>
-
-          {ntScreeningPassed && (
-            <>
-              <Stack spacing={1}>
-                <NtHeading
-                  ntIcon={<HomeOutlinedIcon />}
-                  ntTitle="Infant Care"
-                  ntMandatory
-                />
-
-                <Paper
-                  variant="outlined"
-                  sx={{ p: { xs: 2, sm: 3 } }}
-                >
-                  <Box sx={ntGridThreeSx}>
-                    {ntSelect(
-                      "ntBirthPlace",
-                      "ntBirthPlaceOther",
-                      "Where was the baby born?",
-                      ["Hospital/clinic", "Home", "Other"],
-                      "Select place of birth",
-                    )}
-
-                    {ntSelect(
-                      "ntCordCutBy",
-                      "ntCordCutByOther",
-                      "Who cut the umbilical cord?",
-                      [
-                        "Doctor",
-                        "Nurse",
-                        "FWV",
-                        "Dai",
-                        "Relative/friend",
-                        "Other",
-                      ],
-                      "Select person",
-                    )}
-
-                    {ntSelect(
-                      "ntCordCutWith",
-                      "ntCordCutWithOther",
-                      "What was used to cut the cord?",
-                      [
-                        "Wood",
-                        "Shaving blade",
-                        "Sterile blade",
-                        "Other",
-                      ],
-                      "Select item",
-                    )}
-                  </Box>
-
-                  <Box sx={{ mt: 2.5 }}>
-                    <NtSectionTitle ntChildren="Delivery and facility contact" />
-                  </Box>
-
-                  <Box sx={ntGridTwoSx}>
-                    <NtQuestion
-                      ntId="ntDeliveryKitUsed"
-                      ntLabel="Was a delivery kit used to deliver the baby?"
-                      ntValue={ntForm.ntDeliveryKitUsed}
-                      ntRequired
-                      ntUnknown
-                      ntError={ntErrors.ntDeliveryKitUsed}
-                      ntOnChange={(ntValue) =>
-                        ntUpdate("ntDeliveryKitUsed", ntValue)
-                      }
-                    />
-
-                    <NtQuestion
-                      ntId="ntSeenAtHealthFacility"
-                      ntLabel="Was the child seen at a health facility?"
-                      ntValue={ntForm.ntSeenAtHealthFacility}
-                      ntRequired
-                      ntUnknown
-                      ntError={ntErrors.ntSeenAtHealthFacility}
-                      ntOnChange={(ntValue) =>
-                        ntUpdate(
-                          "ntSeenAtHealthFacility",
-                          ntValue,
-                        )
-                      }
-                    />
-                  </Box>
-
-                  {ntForm.ntSeenAtHealthFacility === "yes" && (
-                    <Paper
-                      variant="outlined"
-                      sx={{
-                        mt: 2,
-                        p: 2,
-                        bgcolor: "#f3f7ff",
-                        borderColor: "primary.light",
-                      }}
-                    >
-                      <Typography
-                        sx={{
-                          mb: 1.5,
-                          color: "primary.main",
-                          fontSize: 12,
-                          fontWeight: 800,
-                        }}
-                      >
-                        Health-facility details
-                      </Typography>
-
-                      <Box sx={ntGridThreeSx}>
-                        <TextField
-                          id="nt-field-ntFacilityName"
-                          label="Facility name"
-                          required
-                          value={ntForm.ntFacilityName}
-                          error={Boolean(ntErrors.ntFacilityName)}
-                          helperText={ntErrors.ntFacilityName}
-                          sx={ntFieldSx}
-                          onChange={(ntEvent) =>
-                            ntUpdate(
-                              "ntFacilityName",
-                              ntEvent.target.value,
-                            )
-                          }
-                        />
-
-                        <TextField
-                          id="nt-field-ntVisitDate"
-                          label="Date of visit / admission"
-                          type="date"
-                          required
-                          value={ntForm.ntVisitDate}
-                          error={Boolean(ntErrors.ntVisitDate)}
-                          helperText={ntErrors.ntVisitDate}
-                          sx={ntFieldSx}
-                          slotProps={{
-                            inputLabel: { shrink: true },
-                          }}
-                          onChange={(ntEvent) =>
-                            ntUpdate(
-                              "ntVisitDate",
-                              ntEvent.target.value,
-                            )
-                          }
-                        />
-
-                        <TextField
-                          id="nt-field-ntMedicalRecordNumber"
-                          label="Medical record #"
-                          value={ntForm.ntMedicalRecordNumber}
-                          sx={ntFieldSx}
-                          onChange={(ntEvent) =>
-                            ntUpdate(
-                              "ntMedicalRecordNumber",
-                              ntEvent.target.value,
-                            )
-                          }
-                        />
-                      </Box>
-                    </Paper>
-                  )}
-                </Paper>
-              </Stack>
-
-              <Stack spacing={1}>
-                <NtHeading
-                  ntIcon={<VaccinesOutlinedIcon />}
-                  ntTitle="Mother's Vaccination History"
-                  ntAction={
-                    <NtToggle
-                      ntLabel="Vaccination history available?"
-                      ntChecked={
-                        ntForm.ntVaccinationHistoryAvailable
-                      }
-                      ntOnChange={(ntChecked) =>
-                        ntUpdate(
-                          "ntVaccinationHistoryAvailable",
-                          ntChecked,
-                        )
-                      }
-                    />
+              <Box
+                sx={{
+                  minWidth: 0,
+                  gridColumn: {
+                    lg: "span 2",
+                  },
+                }}
+              >
+                <TextField
+                  id="nt-field-ntTetanusOnsetDate"
+                  label="Date of tetanus onset"
+                  type="date"
+                  required
+                  value={
+                    form.ntTetanusOnsetDate
+                  }
+                  error={
+                    dateMissing ||
+                    Boolean(
+                      errors.ntTetanusOnsetDate,
+                    )
+                  }
+                  helperText={
+                    errors.ntTetanusOnsetDate ??
+                    (dateMissing
+                      ? "This field is required."
+                      : undefined)
+                  }
+                  sx={
+                    screeningFieldSx
+                  }
+                  slotProps={{
+                    inputLabel: {
+                      shrink: true,
+                    },
+                  }}
+                  onChange={(
+                    event,
+                  ) =>
+                    update(
+                      "ntTetanusOnsetDate",
+                      event.target.value,
+                    )
                   }
                 />
+              </Box>
 
-                {ntForm.ntVaccinationHistoryAvailable && (
+              <Box
+                sx={{
+                  gridColumn: {
+                    lg: "span 2",
+                  },
+                }}
+              >
+                {question(
+                  "ntSuckedAndCriedFirstTwoDays",
+                  "2. Able to suck milk and cry during first 2 days of life?",
+                  true,
+                )}
+              </Box>
+
+              <Box
+                sx={{
+                  gridColumn: {
+                    lg: "span 3",
+                  },
+                }}
+              >
+                {question(
+                  "ntBodyBecameStiff",
+                  "3. Did the baby's entire body become stiff when sick?",
+                  true,
+                )}
+              </Box>
+
+              <Box
+                sx={{
+                  gridColumn: {
+                    lg: "span 3",
+                  },
+                }}
+              >
+                {question(
+                  "ntAbleToSuckWhileSick",
+                  "4. Was the baby able to suck milk while sick?",
+                  true,
+                )}
+              </Box>
+            </Box>
+
+            {!screeningPassed && (
+              <Alert
+                severity={
+                  screeningComplete
+                    ? "error"
+                    : "info"
+                }
+                sx={{ mt: 2 }}
+              >
+                {screeningComplete
+                  ? "The clinical case definition is not met. No more information is required."
+                  : "Enter an age from 3–28 days, the date of tetanus onset, and answers to all three screening questions to continue."}
+              </Alert>
+            )}
+
+            {screeningPassed && (
+              <Box sx={{ mt: 3 }}>
+                <SectionTitle>
+                  Clinical Details
+                </SectionTitle>
+
+                <Box sx={gridTwo}>
+                  {question(
+                    "ntConvulsionsAfterStiffness",
+                    "Did the baby have convulsions after becoming stiff?",
+                  )}
+
+                  {question(
+                    "ntFeverWhenStiff",
+                    "Did the baby have fever when stiff?",
+                  )}
+
+                  {question(
+                    "ntBabyDied",
+                    "Did the baby die?",
+                    true,
+                  )}
+
+                  {form.ntBabyDied ===
+                    "yes" &&
+                    text(
+                      "ntDateOfDeath",
+                      "Date of death",
+                      {
+                        required: true,
+                        type: "date",
+                      },
+                    )}
+                </Box>
+              </Box>
+            )}
+          </Paper>
+
+          {screeningPassed && (
+            <>
+              <Heading
+                title="Infant Care"
+                icon={
+                  <HomeOutlinedIcon />
+                }
+                mandatory
+              />
+
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: {
+                    xs: 2,
+                    sm: 3,
+                  },
+                }}
+              >
+                <Box
+                  sx={gridThree}
+                >
+                  {select(
+                    "ntBirthPlace",
+                    "Where was the baby born?",
+                    [
+                      "Hospital/clinic",
+                      "Home",
+                      "Other",
+                    ],
+                    "ntBirthPlaceOther",
+                  )}
+
+                  {select(
+                    "ntCordCutBy",
+                    "Who cut the umbilical cord?",
+                    [
+                      "Doctor",
+                      "Nurse",
+                      "FWV",
+                      "Dai",
+                      "Relative/friend",
+                      "Other",
+                    ],
+                    "ntCordCutByOther",
+                  )}
+
+                  {select(
+                    "ntCordCutWith",
+                    "What was used to cut the cord?",
+                    [
+                      "Wood",
+                      "Shaving blade",
+                      "Sterile blade",
+                      "Other",
+                    ],
+                    "ntCordCutWithOther",
+                  )}
+                </Box>
+
+                <Box
+                  sx={{ mt: 2.5 }}
+                >
+                  <SectionTitle>
+                    Delivery and facility
+                    contact
+                  </SectionTitle>
+                </Box>
+
+                <Box sx={gridTwo}>
+                  {question(
+                    "ntDeliveryKitUsed",
+                    "Was a delivery kit used to deliver the baby?",
+                    true,
+                    true,
+                  )}
+
+                  {question(
+                    "ntSeenAtHealthFacility",
+                    "Was the child seen at a health facility?",
+                    true,
+                    true,
+                  )}
+                </Box>
+
+                {form.ntSeenAtHealthFacility ===
+                  "yes" && (
                   <Paper
                     variant="outlined"
-                    sx={{ p: { xs: 2, sm: 3 } }}
+                    sx={{
+                      mt: 2,
+                      p: 2,
+                      bgcolor:
+                        "#f3f7ff",
+                      borderColor:
+                        "primary.light",
+                    }}
                   >
                     <Typography
                       sx={{
                         mb: 2,
-                        fontSize: 13,
-                        fontWeight: 800,
+                        fontWeight:
+                          800,
                       }}
                     >
-                      Valid TT/Td doses received
+                      Health-facility
+                      details
                     </Typography>
 
-                    <Box sx={ntGridThreeSx}>
-                      <TextField
-                        id="nt-field-ntDosesByHistory"
-                        select
-                        label="Number of doses by history"
-                        required
-                        value={ntForm.ntDosesByHistory}
-                        error={Boolean(ntErrors.ntDosesByHistory)}
-                        helperText={ntErrors.ntDosesByHistory}
-                        sx={ntFieldSx}
-                        onChange={(ntEvent) =>
-                          ntUpdate(
-                            "ntDosesByHistory",
-                            ntEvent.target.value,
-                          )
-                        }
-                      >
-                        {ntDoseOptions.map((ntDose) => (
-                          <MenuItem key={ntDose} value={ntDose}>
-                            {ntDose}
-                          </MenuItem>
-                        ))}
-                      </TextField>
+                    <Box
+                      sx={gridThree}
+                    >
+                      {text(
+                        "ntFacilityName",
+                        "Facility name",
+                        {
+                          required:
+                            true,
+                        },
+                      )}
 
-                      <TextField
-                        id="nt-field-ntDosesByCard"
-                        select
-                        label="Number of doses by card"
-                        required
-                        value={ntForm.ntDosesByCard}
-                        error={Boolean(ntErrors.ntDosesByCard)}
-                        helperText={ntErrors.ntDosesByCard}
-                        sx={ntFieldSx}
-                        onChange={(ntEvent) =>
-                          ntUpdate(
-                            "ntDosesByCard",
-                            ntEvent.target.value,
-                          )
-                        }
-                      >
-                        {ntDoseOptions.map((ntDose) => (
-                          <MenuItem key={ntDose} value={ntDose}>
-                            {ntDose}
-                          </MenuItem>
-                        ))}
-                      </TextField>
+                      {text(
+                        "ntVisitDate",
+                        "Date of visit / admission",
+                        {
+                          required:
+                            true,
+                          type: "date",
+                        },
+                      )}
 
-                      <TextField
-                        label="Actual total number of doses"
-                        value={
-                          Number(ntForm.ntDosesByHistory || 0) +
-                          Number(ntForm.ntDosesByCard || 0)
-                        }
-                        disabled
-                        helperText="Calculated automatically"
-                        sx={ntFieldSx}
-                      />
-
-                      <TextField
-                        label="Last valid dose date by history"
-                        type="date"
-                        value={ntForm.ntLastDoseDateByHistory}
-                        sx={ntFieldSx}
-                        slotProps={{
-                          inputLabel: { shrink: true },
-                        }}
-                        onChange={(ntEvent) =>
-                          ntUpdate(
-                            "ntLastDoseDateByHistory",
-                            ntEvent.target.value,
-                          )
-                        }
-                      />
-
-                      <TextField
-                        label="Last valid dose date by card"
-                        type="date"
-                        value={ntForm.ntLastDoseDateByCard}
-                        sx={ntFieldSx}
-                        slotProps={{
-                          inputLabel: { shrink: true },
-                        }}
-                        onChange={(ntEvent) =>
-                          ntUpdate(
-                            "ntLastDoseDateByCard",
-                            ntEvent.target.value,
-                          )
-                        }
-                      />
-
-                      <TextField
-                        id="nt-field-ntAntenatalVisits"
-                        select
-                        label="Antenatal checkup visits"
-                        required
-                        value={ntForm.ntAntenatalVisits}
-                        error={Boolean(ntErrors.ntAntenatalVisits)}
-                        helperText={
-                          ntErrors.ntAntenatalVisits ||
-                          "During pregnancy"
-                        }
-                        sx={ntFieldSx}
-                        onChange={(ntEvent) =>
-                          ntUpdate(
-                            "ntAntenatalVisits",
-                            ntEvent.target.value,
-                          )
-                        }
-                      >
-                        {ntDoseOptions.map((ntNumber) => (
-                          <MenuItem
-                            key={ntNumber}
-                            value={ntNumber}
-                          >
-                            {ntNumber}
-                          </MenuItem>
-                        ))}
-                        <MenuItem value="10+">10+</MenuItem>
-                      </TextField>
+                      {text(
+                        "ntMedicalRecordNumber",
+                        "Medical record #",
+                      )}
                     </Box>
                   </Paper>
                 )}
-              </Stack>
+              </Paper>
 
-              <Stack spacing={1}>
-                <NtHeading
-                  ntIcon={<FactCheckOutlinedIcon />}
-                  ntTitle="Case Response"
-                  ntAction={
-                    <NtToggle
-                      ntLabel="Response info available?"
-                      ntChecked={ntForm.ntCaseResponseAvailable}
-                      ntOnChange={(ntChecked) =>
-                        ntUpdate(
-                          "ntCaseResponseAvailable",
-                          ntChecked,
+              <Heading
+                title="Mother's Vaccination History"
+                icon={
+                  <VaccinesOutlinedIcon />
+                }
+                action={toggle(
+                  "ntVaccinationHistoryAvailable",
+                  "Vaccination history available?",
+                )}
+              />
+
+              {form.ntVaccinationHistoryAvailable && (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: {
+                      xs: 2,
+                      sm: 3,
+                    },
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      mb: 2,
+                      fontWeight:
+                        800,
+                    }}
+                  >
+                    Valid TT/Td doses
+                    received
+                  </Typography>
+
+                  <Box
+                    sx={gridThree}
+                  >
+                    {select(
+                      "ntDosesByHistory",
+                      "Number of doses by history",
+                      doses,
+                    )}
+
+                    {select(
+                      "ntDosesByCard",
+                      "Number of doses by card",
+                      doses,
+                    )}
+
+                    <TextField
+                      label="Actual total number of doses"
+                      disabled
+                      value={
+                        Number(
+                          form.ntDosesByHistory ||
+                            0,
+                        ) +
+                        Number(
+                          form.ntDosesByCard ||
+                            0,
                         )
                       }
+                      helperText="Calculated automatically"
+                      sx={fieldSx}
                     />
-                  }
-                />
 
-                {ntForm.ntCaseResponseAvailable && (
-                  <Paper
-                    variant="outlined"
-                    sx={{ p: { xs: 2, sm: 3 } }}
+                    {text(
+                      "ntLastDoseDateByHistory",
+                      "Last valid dose date by history",
+                      {
+                        type: "date",
+                      },
+                    )}
+
+                    {text(
+                      "ntLastDoseDateByCard",
+                      "Last valid dose date by card",
+                      {
+                        type: "date",
+                      },
+                    )}
+
+                    {select(
+                      "ntAntenatalVisits",
+                      "Antenatal checkup visits",
+                      [
+                        ...doses,
+                        "10+",
+                      ],
+                    )}
+                  </Box>
+                </Paper>
+              )}
+
+              <Heading
+                title="Case Response"
+                icon={
+                  <FactCheckOutlinedIcon />
+                }
+                action={toggle(
+                  "ntCaseResponseAvailable",
+                  "Response info available?",
+                )}
+              />
+
+              {form.ntCaseResponseAvailable && (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: {
+                      xs: 2,
+                      sm: 3,
+                    },
+                  }}
+                >
+                  <Stack
+                    spacing={2}
                   >
-                    <Stack spacing={2}>
-                      <NtQuestion
-                        ntId="ntAdditionalCases"
-                        ntLabel="Additional NT cases (alive or dead) identified in the past 6 months?"
-                        ntValue={ntForm.ntAdditionalCases}
-                        ntRequired
-                        ntError={ntErrors.ntAdditionalCases}
-                        ntOnChange={(ntValue) =>
-                          ntUpdate(
-                            "ntAdditionalCases",
-                            ntValue as NtYesNo,
-                          )
-                        }
-                      />
+                    {question(
+                      "ntAdditionalCases",
+                      "Additional NT cases (alive or dead) identified in the past 6 months?",
+                      true,
+                    )}
 
-                      {ntForm.ntAdditionalCases === "yes" && (
-                        <Box
-                          sx={{
-                            width: {
-                              xs: "100%",
-                              md: "calc(50% - 8px)",
-                            },
-                          }}
-                        >
-                          <TextField
-                            id="nt-field-ntAdditionalCasesCount"
-                            label="How many additional cases?"
-                            type="number"
-                            required
-                            value={ntForm.ntAdditionalCasesCount}
-                            error={Boolean(
-                              ntErrors.ntAdditionalCasesCount,
-                            )}
-                            helperText={
-                              ntErrors.ntAdditionalCasesCount
-                            }
-                            sx={ntFieldSx}
-                            slotProps={{
-                              htmlInput: { min: 1, step: 1 },
-                            }}
-                            onChange={(ntEvent) =>
-                              ntUpdate(
-                                "ntAdditionalCasesCount",
-                                ntEvent.target.value,
-                              )
-                            }
-                          />
-                        </Box>
-                      )}
-
-                      <NtQuestion
-                        ntId="ntMotherVaccinatedAfterDetection"
-                        ntLabel="Was the mother given TT/Td vaccine after detection of NT in her baby?"
-                        ntValue={
-                          ntForm.ntMotherVaccinatedAfterDetection
-                        }
-                        ntRequired
-                        ntError={
-                          ntErrors.ntMotherVaccinatedAfterDetection
-                        }
-                        ntOnChange={(ntValue) =>
-                          ntUpdate(
-                            "ntMotherVaccinatedAfterDetection",
-                            ntValue as NtYesNo,
-                          )
-                        }
-                      />
-
-                      {ntForm.ntMotherVaccinatedAfterDetection ===
-                        "no" && (
+                    {form.ntAdditionalCases ===
+                      "yes" && (
+                      <Box
+                        sx={{
+                          width: {
+                            xs: "100%",
+                            md: "50%",
+                          },
+                        }}
+                      >
                         <TextField
-                          id="nt-field-ntMotherNotVaccinatedReason"
-                          label="Why was the mother not vaccinated?"
+                          id="nt-field-ntAdditionalCasesCount"
+                          label="How many additional cases?"
                           required
-                          multiline
-                          minRows={2}
                           value={
-                            ntForm.ntMotherNotVaccinatedReason
+                            form.ntAdditionalCasesCount
                           }
                           error={Boolean(
-                            ntErrors.ntMotherNotVaccinatedReason,
+                            errors.ntAdditionalCasesCount,
                           )}
                           helperText={
-                            ntErrors.ntMotherNotVaccinatedReason
+                            errors.ntAdditionalCasesCount
                           }
-                          sx={ntFieldSx}
-                          onChange={(ntEvent) =>
-                            ntUpdate(
-                              "ntMotherNotVaccinatedReason",
-                              ntEvent.target.value,
+                          sx={
+                            fieldSx
+                          }
+                          slotProps={{
+                            htmlInput:
+                              {
+                                inputMode:
+                                  "numeric",
+                                maxLength: 3,
+                              },
+                          }}
+                          onChange={(
+                            event,
+                          ) =>
+                            update(
+                              "ntAdditionalCasesCount",
+                              event.target.value
+                                .replace(
+                                  /\D/g,
+                                  "",
+                                )
+                                .slice(
+                                  0,
+                                  3,
+                                ),
                             )
                           }
                         />
+                      </Box>
+                    )}
+
+                    {question(
+                      "ntMotherVaccinatedAfterDetection",
+                      "Was the mother given TT/Td vaccine after detection of NT in her baby?",
+                      true,
+                    )}
+
+                    {form.ntMotherVaccinatedAfterDetection ===
+                      "no" &&
+                      text(
+                        "ntMotherNotVaccinatedReason",
+                        "Why was the mother not vaccinated?",
+                        {
+                          required:
+                            true,
+                          multiline:
+                            true,
+                        },
                       )}
-                    </Stack>
-                  </Paper>
-                )}
-              </Stack>
+                  </Stack>
+                </Paper>
+              )}
 
               <Stack
-                direction={{ xs: "column-reverse", sm: "row" }}
+                direction={{
+                  xs: "column-reverse",
+                  sm: "row",
+                }}
                 spacing={1.5}
-                sx={{ py: 2, justifyContent: "flex-end" }}
+                sx={{
+                  py: 2,
+                  justifyContent:
+                    "flex-end",
+                }}
               >
                 <Button
                   type="button"
                   variant="outlined"
-                  color="secondary"
-                  startIcon={<RestartAltOutlinedIcon />}
-                  onClick={ntReset}
+                  startIcon={
+                    <RestartAltOutlinedIcon />
+                  }
+                  onClick={() => {
+                    setForm({
+                      ...initial,
+                    });
+                    setSubmitted(
+                      false,
+                    );
+                    setPayload(
+                      "",
+                    );
+                    setSuccess(
+                      false,
+                    );
+                  }}
                 >
                   Reset
                 </Button>
@@ -1606,40 +1626,47 @@ function NtForm() {
                 <Button
                   type="submit"
                   variant="contained"
-                  startIcon={<SendOutlinedIcon />}
+                  startIcon={
+                    <SendOutlinedIcon />
+                  }
                 >
                   Submit case
                 </Button>
               </Stack>
 
-              {ntPayload && (
+              {payload && (
                 <Paper
                   sx={{
                     p: 2.5,
-                    color: "#dce9ff",
-                    bgcolor: "#12233c",
-                    overflow: "hidden",
+                    color:
+                      "#dce9ff",
+                    bgcolor:
+                      "#12233c",
                   }}
                 >
                   <Typography
                     sx={{
                       mb: 1,
-                      fontSize: 15,
-                      fontWeight: 800,
+                      fontWeight:
+                        800,
                     }}
                   >
-                    Frontend payload preview
+                    Frontend payload
+                    preview
                   </Typography>
+
                   <Box
                     component="pre"
                     sx={{
                       m: 0,
-                      overflowX: "auto",
-                      whiteSpace: "pre-wrap",
+                      overflowX:
+                        "auto",
+                      whiteSpace:
+                        "pre-wrap",
                       fontSize: 12,
                     }}
                   >
-                    {ntPayload}
+                    {payload}
                   </Box>
                 </Paper>
               )}
@@ -1649,20 +1676,21 @@ function NtForm() {
       </Box>
 
       <Snackbar
-        open={ntShowSuccess}
+        open={success}
         autoHideDuration={4000}
-        onClose={() => setNtShowSuccess(false)}
-        anchorOrigin={{
-          vertical: "bottom",
-          horizontal: "center",
-        }}
+        onClose={() =>
+          setSuccess(false)
+        }
       >
         <Alert
           severity="success"
           variant="filled"
-          onClose={() => setNtShowSuccess(false)}
+          onClose={() =>
+            setSuccess(false)
+          }
         >
-          Validation passed. The frontend payload is ready.
+          Validation passed. The
+          frontend payload is ready.
         </Alert>
       </Snackbar>
     </Container>
@@ -1671,9 +1699,9 @@ function NtForm() {
 
 export default function App() {
   return (
-    <ThemeProvider theme={ntTheme}>
+    <ThemeProvider theme={theme}>
       <CssBaseline />
-      <NtForm />
+      <AppForm />
     </ThemeProvider>
   );
 }
